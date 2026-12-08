@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tofu F1 Tracks</title>
+<meta name="f1 circuiti">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<style>
+:root{--pink:#ff4f87;--yellow:#ffd23f;--teal:#17c3b2;--violet:#6c4cf1;--ink:#2b1f5c;--card:#fffaf0}
+body{font-family:'Fredoka',sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(circle at 10% 10%,#ffe29a 0,transparent 40%),radial-gradient(circle at 90% 20%,#ffb3d1 0,transparent 40%),radial-gradient(circle at 50% 100%,#9ef0e2 0,transparent 45%),#fff4d6}
+h1{font-family:'Baloo 2',cursive;font-weight:800;font-size:clamp(2rem,7vw,3.4rem);color:var(--violet);text-shadow:3px 3px 0 var(--yellow)}
+.btn-spin{font-family:'Baloo 2';font-weight:700;font-size:1.4rem;background:var(--pink);color:#fff;border:0;border-radius:60px;padding:.6rem 2rem;box-shadow:0 6px 0 #c92a5f}
+.btn-spin:hover,.btn-spin:disabled{color:#fff;background:#ff6a9a}.btn-spin:active{transform:translateY(5px);box-shadow:0 1px 0 #c92a5f}
+.track-box{background:linear-gradient(135deg,var(--violet),#a23cf0);border-radius:28px;padding:1rem;min-height:260px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 0 #3c2aa3;position:relative}
+.track-box img{max-width:100%;max-height:340px;width:100%;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.panel{background:var(--card);border:4px solid var(--ink);border-radius:28px;box-shadow:8px 8px 0 var(--ink)}
+.chip{display:inline-block;background:var(--yellow);border:3px solid var(--ink);border-radius:50px;padding:.1rem .8rem;font-weight:600;font-size:.9rem}
+.label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:#7b6fb5;font-weight:600}
+.val{font-family:'Baloo 2';font-weight:700;font-size:1.25rem;line-height:1.2}
+.flag{height:1.6rem;border-radius:5px;border:2px solid var(--ink);vertical-align:-.3rem;margin-right:.4rem}
+.badge-use{display:inline-block;font-family:'Baloo 2';font-weight:700;font-size:.95rem;border:3px solid var(--ink);border-radius:50px;padding:.2rem .9rem;margin:.15rem}
+.on{background:var(--teal);color:#fff}.off{background:#ffe0e0;color:#a02040}
+.pop-in{animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:scale(.92) rotate(-1deg)}to{opacity:1;transform:none}}
+.spinner{width:3rem;height:3rem;border:6px solid #fff;border-top-color:var(--yellow);border-radius:50%;animation:s 1s linear infinite;position:absolute}
+@keyframes s{to{transform:rotate(360deg)}}
+footer{font-size:.8rem;color:#6a5da8}
+</style>
+</head>
+<body>
+<main class="container py-4" style="max-width:920px">
+  <div class="text-center mb-4">
+    <h1>🏁 TOFU F1 TRACKS 🏁</h1>
+    <p class="mb-3 fs-5">Circuiti di Formula 1</p>
+    <button id="go" class="btn btn-spin" disabled>⏳ Carico i dati…</button>
+    <div id="err" class="text-danger mt-3 fw-semibold"></div>
+  </div>
+  <div id="card" class="panel p-3 p-md-4 d-none">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="track-box"><div id="spin" class="spinner d-none"></div><img id="svg" alt="Tracciato del circuito"></div>
+        <div class="text-center mt-3"><div id="use"></div><div id="use2"></div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="label">Nome attuale</div><div id="cur" class="val fs-3 mb-1"></div><div id="sp" class="mb-3"></div>
+        <div class="label">Nome storico</div><div id="old" class="val mb-3"></div>
+        <div class="row g-3">
+          <div class="col-12"><div class="label">Nazionalità</div><div id="nat" class="val"></div></div>
+          <div class="col-6"><div class="label">Città</div><div id="city" class="val"></div></div>
+          <div class="col-6"><div class="label">Anno di realizzazione</div><div id="year" class="val"></div></div>
+          <div class="col-12"><div class="label">Lunghezza</div><div id="len" class="val"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="text-center mt-4">Circuiti: <a href="https://github.com/f1db/f1db" target="_blank" rel="noopener">f1db</a> · Bandiere: <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a></footer>
+</main>
+<script>
+const SEASON=2026, NEXT=2027;               // stagione conclusa e stagione successiva
+const YEARS=Object.fromEntries("adelaide:1985,aida:1990,ain-diab:1957,aintree:1954,anderstorp:1968,austin:2012,avus:1921,bahrain:2004,baku:2016,brands-hatch:1926,bremgarten:1931,buddh:2011,buenos-aires:1952,bugatti:1965,caesars-palace:1981,catalunya:1991,clermont-ferrand:1958,dallas:1984,detroit:1982,dijon:1972,donington:1931,east-london:1959,estoril:1972,fuji:1965,hockenheimring:1932,hungaroring:1986,imola:1953,indianapolis:1909,interlagos:1940,istanbul:2005,jacarepagua:1978,jarama:1967,jeddah:2021,jerez:1985,kyalami:1961,las-vegas:2023,long-beach:1975,lusail:2004,madring:2026,magny-cours:1960,marina-bay:2008,melbourne:1953,mexico-city:1962,miami:2022,monaco:1929,monsanto:1938,mont-tremblant:1964,montjuic:1932,montreal:1978,monza:1922,mosport:1961,mugello:1974,nivelles:1971,nurburgring:1927,paul-ricard:1970,pedralbes:1946,pescara:1924,phoenix:1989,portimao:2008,reims:1926,riverside:1957,rouen:1950,sebring:1950,sepang:1999,shanghai:2004,silverstone:1948,sirius:2014,spa-francorchamps:1921,spielberg:1969,suzuka:1962,valencia:2008,watkins-glen:1956,yas-marina:2009,yeongam:2010,zandvoort:1948,zeltweg:1957,zolder:1963".split(",").map(s=>s.split(":")));   // unico dato non presente su GitHub
+const SPONSOR={spielberg:"Red Bull",mosport:"Canadian Tire",istanbul:"TOSFED"};
+const RAW="https://raw.githubusercontent.com/f1db/f1db/main/",API="https://api.github.com/repos/f1db/f1db/contents/";
+const $=id=>document.getElementById(id), names=new Intl.DisplayNames(['it'],{type:'region'});
+const txt=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status+" "+u);return r.text()};
+const yml=async u=>jsyaml.load(await txt(u));
+// lettura con cache di 12 ore (per non superare il limite di richieste dell'API GitHub)
+async function listDir(path){
+  const k="f1:"+path;
+  try{const c=JSON.parse(localStorage.getItem(k));if(c&&Date.now()-c.t<432e5)return c.v}catch(e){}
+  const r=await fetch(API+path);if(!r.ok)throw new Error("API GitHub "+r.status);
+  const v=(await r.json()).map(x=>x.name);
+  try{localStorage.setItem(k,JSON.stringify({t:Date.now(),v}))}catch(e){}
+  return v;
+}
+const cache={};const memo=(k,f)=>cache[k]??=f();
+async function calendar(y){            // circuitId -> layoutId per quella stagione
+  const dirs=await listDir(`src/data/seasons/${y}/races`);
+  const rs=await Promise.all(dirs.map(d=>yml(`${RAW}src/data/seasons/${y}/races/${d}/race.yml`)));
+  return Object.fromEntries(rs.map(r=>[r.circuitId,r.circuitLayoutId]));
+}
+let IDS=[],last="",cal={};
+async function init(){
+  try{
+    const files=await listDir("src/assets/circuits/white");
+    IDS=[...new Set(files.map(f=>f.replace(/-\d+\.svg$/,"")))];
+    cal.a=memo("c"+SEASON,()=>calendar(SEASON)); cal.b=memo("c"+NEXT,()=>calendar(NEXT));
+    await Promise.all([cal.a,cal.b]);
+    $('go').disabled=false;$('go').textContent='🎲 SPIN!';
+  }catch(e){$('go').textContent='🔄 Riprova';$('go').disabled=false;$('go').dataset.retry=1;$('err').textContent='Non riesco a leggere i dati da GitHub ('+e.message+'). Riprova tra un po’.'}
+}
+async function show(){
+  if($('go').dataset.retry){delete $('go').dataset.retry;$('err').textContent='';$('go').disabled=true;return init()}
+  $('go').disabled=true;
+  try{
+    let id;do{id=IDS[Math.random()*IDS.length|0]}while(id===last&&IDS.length>1);last=id;
+    const [c,a,b]=await Promise.all([memo(id,()=>yml(`${RAW}src/data/circuits/${id}.yml`)),cal.a,cal.b]);
+    const cn=await memo("n:"+c.countryId,()=>yml(`${RAW}src/data/countries/${c.countryId}.yml`));
+    const lid=a[id]||b[id]||(c.layouts.filter(l=>l.effective).pop()||c.layouts.at(-1)).id;
+    const lay=c.layouts.find(l=>l.id===lid)||c.layouts.at(-1);
+    const cc=cn.alpha2Code.toLowerCase();
+    const card=$('card');card.classList.remove('d-none','pop-in');void card.offsetWidth;card.classList.add('pop-in');
+    $('cur').textContent=c.fullName;
+    $('sp').innerHTML=SPONSOR[id]?`<span class="chip">💰 Sponsor: ${SPONSOR[id]}</span>`:'';
+    $('old').textContent=c.previousNames?.length?[...c.previousNames,c.fullName].join(' → '):(c.name!==c.fullName?c.name:'Nessun cambio di nome');
+    $('nat').innerHTML=`<img class="flag" src="https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/${cc}.svg" alt="" onerror="this.style.display='none'">${names.of(cc.toUpperCase())}`;
+    $('city').textContent=c.placeName;$('year').textContent=YEARS[id]||'n.d.';
+    $('len').textContent=lay.length.toLocaleString('it-IT',{minimumFractionDigits:3})+' km';
+    const bd=(on,t,y)=>`<span class="badge-use ${on?'on':'off'}">${on?'✅':'⛔'} ${on?'In uso':'Non in uso'} ${t} ${y}</span>`;
+    $('use').innerHTML=bd(id in a,'nella stagione F1',SEASON);$('use2').innerHTML=bd(id in b,'nel calendario',NEXT);
+    const img=$('svg');$('spin').classList.remove('d-none');img.style.opacity=.2;
+    img.onload=()=>{$('spin').classList.add('d-none');img.style.opacity=1};
+    img.onerror=()=>$('spin').classList.add('d-none');
+    img.src=`${RAW}src/assets/circuits/white/${lay.id}.svg`;
+    if(innerWidth<768)card.scrollIntoView({behavior:'smooth',block:'start'});
+    $('go').textContent='🎲 SPIN!!!';$('err').textContent='';
+  }catch(e){$('err').textContent='Errore nel caricamento: '+e.message}
+  $('go').disabled=false;
+}
+$('go').addEventListener('click',show);
+init();
+</script>
+</body>
+</html>
